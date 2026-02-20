@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Task Manager</title>
+
+  <style>
+    /* ── Reset & base ── */
+    *, *::before, *::after {
+      box-sizing: border-box; /* padding/border won't expand element size */
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center; /* center the card horizontally */
+      padding: 2rem 1rem;
+    }
+
+    /* ── Card container ── */
+    .card {
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      padding: 2rem;
+      width: 100%;
+      max-width: 520px;
+      height: fit-content;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      margin-bottom: 1.5rem;
+      color: #4a4e69;
+    }
+
+    /* ── Input area ── */
+    /* Outer wrapper stacks the text row and the date row vertically */
+    .input-area {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    /* ── Input row ── */
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    /* The text field */
+    #task-input {
+      flex: 1; /* grow to fill available space */
+      padding: 0.6rem 0.9rem;
+      border: 2px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: border-color 0.2s;
+      outline: none;
+    }
+
+    /* Highlight the input when it's focused */
+    #task-input:focus {
+      border-color: #4a4e69;
+    }
+
+    /* The "Add" button */
+    #add-btn {
+      padding: 0.6rem 1.1rem;
+      background: #4a4e69;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #add-btn:hover {
+      background: #22223b;
+    }
+
+    /* ── Task list ── */
+    #task-list {
+      list-style: none; /* remove the default bullet points */
+    }
+
+    /* Each task item — column so history trail sits below the main row */
+    .task-item {
+      display: flex;
+      flex-direction: column;
+      padding: 0.75rem 0;
+      border-bottom: 1px solid #f0f2f5;
+    }
+
+    /* The horizontal row inside each task item */
+    .task-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
+    }
+
+    /* Custom checkbox — we hide the real one and style a <span> instead */
+    .task-item input[type="checkbox"] {
+      display: none;
+    }
+
+    .checkmark {
+      width: 20px;
+      height: 20px;
+      border: 2px solid #d1d5db;
+      border-radius: 50%;
+      flex-shrink: 0;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, border-color 0.2s;
+    }
+
+    /* Filled circle when the task is done */
+    .task-item.done .checkmark {
+      background: #4a4e69;
+      border-color: #4a4e69;
+    }
+
+    /* White tick inside the circle */
+    .task-item.done .checkmark::after {
+      content: "✓";
+      color: #fff;
+      font-size: 0.7rem;
+    }
+
+    /* Task text */
+    .task-text {
+      flex: 1; /* take up remaining space */
+      font-size: 1rem;
+    }
+
+    /* Strike-through when done */
+    .task-item.done .task-text {
+      text-decoration: line-through;
+      color: #9ca3af;
+    }
+
+    /* Delete button (×) */
+    .delete-btn {
+      background: none;
+      border: none;
+      color: #d1d5db;
+      font-size: 1.2rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0 0.25rem;
+      transition: color 0.2s;
+    }
+
+    .delete-btn:hover {
+      color: #ef4444;
+    }
+
+    /* ── Filter buttons ── */
+    .filter-row {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .filter-btn {
+      flex: 1;
+      padding: 0.45rem 0;
+      background: none;
+      border: 2px solid #e5e7eb;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: #6b7280;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    }
+
+    .filter-btn:hover {
+      border-color: #4a4e69;
+      color: #4a4e69;
+    }
+
+    /* The currently active filter button */
+    .filter-btn.active {
+      background: #4a4e69;
+      border-color: #4a4e69;
+      color: #fff;
+    }
+
+    /* ── Due date input (in the form) ── */
+    .date-row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .date-row label {
+      font-size: 0.85rem;
+      color: #6b7280;
+      white-space: nowrap;
+    }
+
+    #due-input {
+      padding: 0.4rem 0.6rem;
+      border: 2px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: #374151;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    #due-input:focus {
+      border-color: #4a4e69;
+    }
+
+    /* ── Due section: wraps badge/input + history toggle ── */
+    .due-section {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Due date badge shown on each task row ── */
+    .due-date {
+      font-size: 0.75rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 99px;      /* pill shape */
+      background: #f0f2f5;
+      color: #6b7280;
+      white-space: nowrap;      /* never wrap onto two lines */
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .due-date:hover {
+      background: #e2e4ea;
+    }
+
+    /* Red badge when the task is past its due date */
+    .due-date.overdue {
+      background: #fee2e2;
+      color: #dc2626;
+    }
+
+    .due-date.overdue:hover {
+      background: #fecaca;
+    }
+
+    /* Muted badge when the task is already completed (overdue doesn't apply) */
+    .task-item.done .due-date {
+      opacity: 0.45;
+    }
+
+    /* ── Inline date input that replaces the badge while editing ── */
+    .due-input-inline {
+      padding: 0.15rem 0.4rem;
+      border: 2px solid #4a4e69;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      color: #374151;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    /* ── Ghost "+ date" button shown when no due date is set ── */
+    .add-due-btn {
+      background: none;
+      border: none;
+      font-size: 0.75rem;
+      color: #c4c7d0;
+      cursor: pointer;
+      padding: 0.15rem 0.35rem;
+      border-radius: 99px;
+      transition: color 0.15s, background 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .add-due-btn:hover {
+      color: #6b7280;
+      background: #f0f2f5;
+    }
+
+    /* ── History toggle pill ── */
+    .history-toggle {
+      background: none;
+      border: 1px solid #d1d5db;
+      border-radius: 99px;
+      font-size: 0.7rem;
+      color: #9ca3af;
+      cursor: pointer;
+      padding: 0.1rem 0.45rem;
+      transition: border-color 0.15s, color 0.15s;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .history-toggle:hover {
+      border-color: #4a4e69;
+      color: #4a4e69;
+    }
+
+    /* ── History trail block ── */
+    .history-trail {
+      margin-top: 0.45rem;
+      margin-left: 2rem;
+      padding-left: 0.75rem;
+      border-left: 2px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .history-entry {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      display: flex;
+      align-items: baseline;
+      gap: 0.35rem;
+    }
+
+    .history-index {
+      font-size: 0.65rem;
+      font-weight: 600;
+      color: #c4c7d0;
+      min-width: 1.4rem;
+    }
+
+    /* Empty-state message */
+    .empty-msg {
+      text-align: center;
+      color: #9ca3af;
+      font-size: 0.95rem;
+      padding: 1.5rem 0;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="card">
+    <h1>My Tasks</h1>
+
+    <!-- Input area: task text on top, optional due date below -->
+    <div class="input-area">
+      <div class="input-row">
+        <input
+          type="text"
+          id="task-input"
+          placeholder="What needs to be done?"
+          maxlength="120"
+        />
+        <button id="add-btn">Add</button>
+      </div>
+      <div class="date-row">
+        <label for="due-input">Due date (optional):</label>
+        <input type="date" id="due-input" />
+      </div>
+    </div>
+
+    <!-- Filter buttons: clicking one shows only the matching tasks -->
+    <div class="filter-row">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="active">Active</button>
+      <button class="filter-btn" data-filter="completed">Completed</button>
+    </div>
+
+    <!-- The task list lives here; JavaScript will add <li> elements to it -->
+    <ul id="task-list">
+      <!-- Tasks are inserted dynamically -->
+    </ul>
+  </div>
+
+  <script>
+    // ─────────────────────────────────────────────
+    // Grab references to the HTML elements we need
+    // ─────────────────────────────────────────────
+    const input       = document.getElementById("task-input");
+    const dueInput    = document.getElementById("due-input");
+    const addBtn      = document.getElementById("add-btn");
+    const taskList    = document.getElementById("task-list");
+    const filterBtns  = document.querySelectorAll(".filter-btn");
+    // querySelectorAll returns a NodeList (like an array) of every element
+    // that matches the CSS selector — in this case all three filter buttons.
+
+    // ─────────────────────────────────────────────
+    // Load saved tasks from localStorage on startup
+    // localStorage lets us persist data between
+    // page refreshes without a server or database.
+    // ─────────────────────────────────────────────
+    let tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+    // tasks is an array of objects like: { id, text, done, due, dueHistory }
+
+    // Migrate tasks saved before dueHistory was added
+    tasks.forEach(function(task) {
+      if (!task.dueHistory) task.dueHistory = [];
+    });
+
+    // Tracks which filter is currently selected: "all" | "active" | "completed"
+    // We start on "all" so every task is visible by default.
+    let currentFilter = "all";
+
+    // id of the task whose due date is being edited inline (null = none)
+    let editingDueId = null;
+
+    // id of the task whose history trail is expanded (null = none)
+    let expandedHistoryId = null;
+
+    // ─────────────────────────────────────────────
+    // Save the current tasks array to localStorage
+    // Call this every time tasks change.
+    // ─────────────────────────────────────────────
+    function saveTasks() {
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+    }
+
+    // ─────────────────────────────────────────────
+    // Render: clear the list and redraw every task
+    // ─────────────────────────────────────────────
+    function render() {
+      // Clear whatever is currently shown
+      taskList.innerHTML = "";
+
+      // Build the subset of tasks that matches the active filter.
+      // .filter() here is an array method — separate from the UI filter concept!
+      //   "all"       → show everything (no filtering needed)
+      //   "active"    → only tasks that are NOT done
+      //   "completed" → only tasks that ARE done
+      const visibleTasks = tasks.filter(function(task) {
+        if (currentFilter === "active")    return !task.done;
+        if (currentFilter === "completed") return  task.done;
+        return true; // "all"
+      });
+
+      // If there are no tasks, show a friendly message
+      if (visibleTasks.length === 0) {
+        const messages = {
+          all:       "No tasks yet — add one above!",
+          active:    "No active tasks. Nice work!",
+          completed: "No completed tasks yet."
+        };
+        taskList.innerHTML = `<li class="empty-msg">${messages[currentFilter]}</li>`;
+        return;
+      }
+
+      // Loop through each *visible* task and build its HTML
+      visibleTasks.forEach(function(task) {
+        // Create a <li> element
+        const li = document.createElement("li");
+        li.className = "task-item" + (task.done ? " done" : "");
+        li.dataset.id = task.id; // store the task id on the element
+
+        // ── Due section: decide which control to show ──
+        let dueControl;
+        if (editingDueId === task.id) {
+          // Show inline date input
+          dueControl = `<input
+            type="date"
+            class="due-input-inline"
+            value="${task.due || ""}"
+            title="Pick a new due date"
+          />`;
+        } else if (task.due) {
+          // Show clickable badge
+          dueControl = formatDue(task.due, task.done);
+        } else {
+          // Show ghost "+ date" button
+          dueControl = `<button class="add-due-btn" title="Set due date">+ date</button>`;
+        }
+
+        // ── History toggle pill ──
+        const historyToggle = task.dueHistory.length > 0
+          ? `<button class="history-toggle" title="Show date history">${task.dueHistory.length} change${task.dueHistory.length !== 1 ? "s" : ""}</button>`
+          : "";
+
+        // ── History trail (only when expanded) ──
+        let historyTrail = "";
+        if (expandedHistoryId === task.id && task.dueHistory.length > 0) {
+          // Show newest-first: reverse iterate through history
+          const entries = task.dueHistory.map(function(entry, i) {
+            const dateLabel = new Date(entry.date + "T00:00").toLocaleDateString(undefined, {
+              month: "short", day: "numeric"
+            });
+            const changedLabel = new Date(entry.changedAt).toLocaleDateString(undefined, {
+              month: "short", day: "numeric"
+            });
+            return { index: i + 1, dateLabel, changedLabel };
+          }).reverse();
+
+          const rows = entries.map(function(e) {
+            return `<div class="history-entry">
+              <span class="history-index">#${e.index}</span>
+              Was ${e.dateLabel} · changed on ${e.changedLabel}
+            </div>`;
+          }).join("");
+
+          historyTrail = `<div class="history-trail">${rows}</div>`;
+        }
+
+        // Build the full task item HTML
+        li.innerHTML = `
+          <div class="task-row">
+            <span class="checkmark" title="Mark complete"></span>
+            <span class="task-text">${escapeHtml(task.text)}</span>
+            <span class="due-section">
+              ${dueControl}
+              ${historyToggle}
+            </span>
+            <button class="delete-btn" title="Delete task">×</button>
+          </div>
+          ${historyTrail}
+        `;
+
+        taskList.appendChild(li);
+      });
+
+      // Auto-focus the inline date input if one is open
+      if (editingDueId !== null) {
+        const inp = taskList.querySelector(".due-input-inline");
+        if (inp) inp.focus();
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Add a new task
+    // ─────────────────────────────────────────────
+    function addTask() {
+      const text = input.value.trim(); // .trim() removes leading/trailing spaces
+
+      // Don't add an empty task
+      if (!text) {
+        input.focus();
+        return;
+      }
+
+      // Create a task object.
+      // dueInput.value is a string like "2025-12-31", or "" if left blank.
+      const newTask = {
+        id:         Date.now(),  // simple unique ID using the current timestamp
+        text:       text,
+        done:       false,
+        due:        dueInput.value || null,  // store null when no date was chosen
+        dueHistory: []
+      };
+
+      tasks.push(newTask); // add to our array
+      saveTasks();
+      render();
+
+      // Clear both inputs and return focus to the text field
+      input.value    = "";
+      dueInput.value = "";
+      input.focus();
+    }
+
+    // ─────────────────────────────────────────────
+    // Toggle a task's done/not-done status
+    // ─────────────────────────────────────────────
+    function toggleTask(id) {
+      // Find the task in the array by its id
+      const task = tasks.find(function(t) { return t.id === id; });
+      if (task) {
+        task.done = !task.done; // flip true↔false
+        saveTasks();
+        render();
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Delete a task
+    // ─────────────────────────────────────────────
+    function deleteTask(id) {
+      // .filter() returns a new array without the deleted task
+      tasks = tasks.filter(function(t) { return t.id !== id; });
+      saveTasks();
+      render();
+    }
+
+    // ─────────────────────────────────────────────
+    // Update a task's due date, pushing the old date
+    // onto dueHistory so changes are never lost.
+    // ─────────────────────────────────────────────
+    function updateDueDate(id, newDate) {
+      const task = tasks.find(function(t) { return t.id === id; });
+      if (!task) return;
+
+      if (newDate !== task.due) {
+        // Save the old date to history (only when a date existed)
+        if (task.due !== null) {
+          task.dueHistory.push({ date: task.due, changedAt: Date.now() });
+        }
+        task.due = newDate || null;
+        saveTasks();
+        render();
+      }
+    }
+
+    // ─────────────────────────────────────────────
+    // Format a due date string into a badge <span>.
+    // Returns "" when no due date is set.
+    //
+    // Dates from <input type="date"> arrive as "YYYY-MM-DD" strings.
+    // We compare against today to decide if the task is overdue.
+    // ─────────────────────────────────────────────
+    function formatDue(due, done) {
+      if (!due) return ""; // no date set — nothing to show
+
+      // Today's date as "YYYY-MM-DD" in local time.
+      // We can't just use new Date() because that gives UTC midnight,
+      // which can shift the day depending on the user's timezone.
+      const today = new Date();
+      const todayStr = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"), // months are 0-indexed
+        String(today.getDate()).padStart(2, "0")
+      ].join("-");
+
+      // A task is overdue if its due date is before today AND it's not done
+      const isOverdue = !done && due < todayStr;
+
+      // Format the date for display: "Dec 31" instead of "2025-12-31"
+      // new Date(due + "T00:00") forces local midnight to avoid timezone shifts
+      const label = new Date(due + "T00:00").toLocaleDateString(undefined, {
+        month: "short",
+        day:   "numeric"
+      });
+
+      return `<span class="due-date ${isOverdue ? "overdue" : ""}" title="Click to change date">${label}</span>`;
+    }
+
+    // ─────────────────────────────────────────────
+    // Security helper: escape special characters so
+    // user-typed text can't inject HTML.
+    // (e.g. typing <script> won't run as code)
+    // ─────────────────────────────────────────────
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // ─────────────────────────────────────────────
+    // Event listeners
+    // ─────────────────────────────────────────────
+
+    // Click the Add button
+    addBtn.addEventListener("click", addTask);
+
+    // Press Enter inside the input field
+    input.addEventListener("keydown", function(event) {
+      if (event.key === "Enter") addTask();
+    });
+
+    // Click a filter button (All / Active / Completed)
+    // We loop over all three buttons and attach a listener to each.
+    filterBtns.forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        // Update the tracked filter from the button's data-filter attribute
+        currentFilter = btn.dataset.filter;
+
+        // Move the "active" CSS class to the clicked button
+        filterBtns.forEach(function(b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+
+        render(); // redraw with the new filter applied
+      });
+    });
+
+    // Click anywhere in the task list
+    // This is called "event delegation" — instead of attaching a
+    // listener to every individual button, we listen on the parent
+    // and check which child was clicked.
+    taskList.addEventListener("click", function(event) {
+      // Walk up the DOM to find the nearest <li> ancestor
+      const li = event.target.closest(".task-item");
+      if (!li) return; // clicked outside a task row
+
+      const id = Number(li.dataset.id); // retrieve the stored id
+
+      if (event.target.classList.contains("delete-btn")) {
+        deleteTask(id);
+      } else if (event.target.classList.contains("checkmark")) {
+        toggleTask(id);
+      } else if (event.target.classList.contains("due-date") ||
+                 event.target.classList.contains("add-due-btn")) {
+        // Open the inline date editor for this task
+        editingDueId = id;
+        render();
+      } else if (event.target.classList.contains("history-toggle")) {
+        // Toggle the history trail
+        expandedHistoryId = (expandedHistoryId === id) ? null : id;
+        render();
+      }
+    });
+
+    // Commit the new date when the user picks one
+    taskList.addEventListener("change", function(event) {
+      if (!event.target.classList.contains("due-input-inline")) return;
+      const li = event.target.closest(".task-item");
+      const id = Number(li.dataset.id);
+      editingDueId = null;
+      updateDueDate(id, event.target.value || null);
+      // updateDueDate calls render() when the date changed; call it here too
+      // to handle the edge case where the user picks the same date (no-op in
+      // updateDueDate but we still need to hide the inline input).
+      render();
+    });
+
+    // Cancel editing if the user dismisses the picker without choosing
+    taskList.addEventListener("focusout", function(event) {
+      if (!event.target.classList.contains("due-input-inline")) return;
+      if (editingDueId !== null) {
+        editingDueId = null;
+        render();
+      }
+    });
+
+    // ─────────────────────────────────────────────
+    // Initial render when the page loads
+    // ─────────────────────────────────────────────
+    render();
+  </script>
+</body>
+</html>
