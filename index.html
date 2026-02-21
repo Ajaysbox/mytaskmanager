@@ -6,6 +6,26 @@
   <title>My Task Manager</title>
 
   <style>
+    /* ── CSS custom properties ── */
+    :root {
+      --primary:       #6366f1;
+      --primary-dark:  #4f46e5;
+      --primary-light: #eef2ff;
+      --bg-from:       #eef2ff;
+      --bg-to:         #f8f9fc;
+      --card:          #ffffff;
+      --text:          #0f172a;
+      --muted:         #64748b;
+      --faint:         #94a3b8;
+      --border:        #e2e8f0;
+      --surface:       #f8fafc;
+      --danger:        #ef4444;
+      --danger-bg:     #fef2f2;
+      --radius:        12px;
+      --radius-lg:     20px;
+      --radius-pill:   999px;
+    }
+
     /* ── Reset & base ── */
     *, *::before, *::after {
       box-sizing: border-box; /* padding/border won't expand element size */
@@ -15,8 +35,8 @@
 
     body {
       font-family: system-ui, sans-serif;
-      background: #f0f2f5;
-      color: #1a1a2e;
+      background: linear-gradient(160deg, var(--bg-from) 0%, var(--bg-to) 100%);
+      color: var(--text);
       min-height: 100vh;
       display: flex;
       justify-content: center; /* center the card horizontally */
@@ -25,10 +45,13 @@
 
     /* ── Card container ── */
     .card {
-      background: #ffffff;
-      border-radius: 12px;
-      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
-      padding: 2rem;
+      background: var(--card);
+      border-radius: var(--radius-lg);
+      box-shadow:
+        0 0 0 1px rgba(99,102,241,.06),
+        0 4px 6px rgba(0,0,0,.04),
+        0 20px 48px rgba(99,102,241,.10);
+      padding: 2rem 2rem 2.5rem;
       width: 100%;
       max-width: 520px;
       height: fit-content;
@@ -37,7 +60,15 @@
     h1 {
       font-size: 1.6rem;
       margin-bottom: 1.5rem;
-      color: #4a4e69;
+      color: var(--text);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: .85rem;
+      color: var(--muted);
+      margin: -.9rem 0 1.75rem;
     }
 
     /* ── Input area ── */
@@ -59,32 +90,39 @@
     #task-input {
       flex: 1; /* grow to fill available space */
       padding: 0.6rem 0.9rem;
-      border: 2px solid #d1d5db;
-      border-radius: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
       font-size: 1rem;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
       outline: none;
     }
 
     /* Highlight the input when it's focused */
     #task-input:focus {
-      border-color: #4a4e69;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
     }
 
     /* The "Add" button */
     #add-btn {
       padding: 0.6rem 1.1rem;
-      background: #4a4e69;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
       color: #fff;
       border: none;
-      border-radius: 8px;
+      border-radius: var(--radius);
       font-size: 1rem;
       cursor: pointer;
-      transition: background 0.2s;
+      transition: all 0.2s;
     }
 
     #add-btn:hover {
-      background: #22223b;
+      box-shadow: 0 4px 14px rgba(99,102,241,.4);
+      transform: translateY(-1px);
+    }
+
+    #add-btn:active {
+      transform: translateY(0);
     }
 
     /* ── Task list ── */
@@ -96,8 +134,12 @@
     .task-item {
       display: flex;
       flex-direction: column;
-      padding: 0.75rem 0;
-      border-bottom: 1px solid #f0f2f5;
+      padding: 0.25rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .task-item:last-child {
+      border-bottom: none;
     }
 
     /* The horizontal row inside each task item */
@@ -105,10 +147,14 @@
       display: flex;
       align-items: center;
       gap: 0.75rem;
+      border-radius: var(--radius);
+      padding: .6rem .65rem;
+      margin: 0 -.65rem;
+      transition: background 0.15s;
     }
 
-    .task-item:last-child {
-      border-bottom: none;
+    .task-item:hover .task-row {
+      background: var(--primary-light);
     }
 
     /* Custom checkbox — we hide the real one and style a <span> instead */
@@ -119,20 +165,21 @@
     .checkmark {
       width: 20px;
       height: 20px;
-      border: 2px solid #d1d5db;
+      border: 2px solid var(--border);
       border-radius: 50%;
       flex-shrink: 0;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: background 0.2s, border-color 0.2s;
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     /* Filled circle when the task is done */
     .task-item.done .checkmark {
-      background: #4a4e69;
-      border-color: #4a4e69;
+      background: var(--primary);
+      border-color: var(--primary);
+      transform: scale(1.08);
     }
 
     /* White tick inside the circle */
@@ -151,54 +198,64 @@
     /* Strike-through when done */
     .task-item.done .task-text {
       text-decoration: line-through;
-      color: #9ca3af;
+      color: var(--faint);
     }
 
-    /* Delete button (×) */
+    /* Delete button (×) — hidden by default, fades in on row hover */
     .delete-btn {
       background: none;
       border: none;
-      color: #d1d5db;
+      color: var(--faint);
       font-size: 1.2rem;
       cursor: pointer;
       line-height: 1;
       padding: 0 0.25rem;
-      transition: color 0.2s;
+      opacity: 0;
+      transition: opacity 0.2s, color 0.2s;
+    }
+
+    .task-item:hover .delete-btn {
+      opacity: 1;
     }
 
     .delete-btn:hover {
-      color: #ef4444;
+      color: var(--danger);
     }
 
-    /* ── Filter buttons ── */
+    /* ── Filter buttons — segmented pill control ── */
     .filter-row {
       display: flex;
-      gap: 0.4rem;
+      gap: 2px;
       margin-bottom: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      padding: 3px;
     }
 
     .filter-btn {
       flex: 1;
       padding: 0.45rem 0;
-      background: none;
-      border: 2px solid #e5e7eb;
-      border-radius: 8px;
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-pill);
       font-size: 0.9rem;
-      color: #6b7280;
+      font-weight: 500;
+      color: var(--muted);
       cursor: pointer;
-      transition: background 0.2s, border-color 0.2s, color 0.2s;
+      transition: all 0.2s;
     }
 
     .filter-btn:hover {
-      border-color: #4a4e69;
-      color: #4a4e69;
+      color: var(--primary);
     }
 
     /* The currently active filter button */
     .filter-btn.active {
-      background: #4a4e69;
-      border-color: #4a4e69;
-      color: #fff;
+      background: white;
+      color: var(--primary);
+      font-weight: 600;
+      box-shadow: 0 1px 4px rgba(0,0,0,.10);
     }
 
     /* ── Due date input (in the form) ── */
@@ -210,22 +267,24 @@
 
     .date-row label {
       font-size: 0.85rem;
-      color: #6b7280;
+      color: var(--muted);
       white-space: nowrap;
     }
 
     #due-input {
       padding: 0.4rem 0.6rem;
-      border: 2px solid #d1d5db;
-      border-radius: 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
       font-size: 0.85rem;
-      color: #374151;
+      color: var(--text);
       outline: none;
-      transition: border-color 0.2s;
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
     #due-input:focus {
-      border-color: #4a4e69;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
     }
 
     /* ── Due section: wraps badge/input + history toggle ── */
@@ -240,22 +299,23 @@
     .due-date {
       font-size: 0.75rem;
       padding: 0.15rem 0.5rem;
-      border-radius: 99px;      /* pill shape */
-      background: #f0f2f5;
-      color: #6b7280;
+      border-radius: var(--radius-pill);
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 500;
       white-space: nowrap;      /* never wrap onto two lines */
       cursor: pointer;
       transition: background 0.15s;
     }
 
     .due-date:hover {
-      background: #e2e4ea;
+      background: #e0e7ff;
     }
 
     /* Red badge when the task is past its due date */
     .due-date.overdue {
-      background: #fee2e2;
-      color: #dc2626;
+      background: var(--danger-bg);
+      color: var(--danger);
     }
 
     .due-date.overdue:hover {
@@ -270,12 +330,13 @@
     /* ── Inline date input that replaces the badge while editing ── */
     .due-input-inline {
       padding: 0.15rem 0.4rem;
-      border: 2px solid #4a4e69;
+      border: 2px solid var(--primary);
       border-radius: 8px;
       font-size: 0.8rem;
-      color: #374151;
+      color: var(--text);
       outline: none;
       flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(99,102,241,.15);
     }
 
     /* ── Ghost "+ date" button shown when no due date is set ── */
@@ -283,37 +344,37 @@
       background: none;
       border: none;
       font-size: 0.75rem;
-      color: #c4c7d0;
+      color: var(--faint);
       cursor: pointer;
       padding: 0.15rem 0.35rem;
-      border-radius: 99px;
+      border-radius: var(--radius-pill);
       transition: color 0.15s, background 0.15s;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .add-due-btn:hover {
-      color: #6b7280;
-      background: #f0f2f5;
+      color: var(--primary);
+      background: var(--primary-light);
     }
 
     /* ── History toggle pill ── */
     .history-toggle {
       background: none;
-      border: 1px solid #d1d5db;
-      border-radius: 99px;
+      border: 1px solid #c7d2fe;
+      border-radius: var(--radius-pill);
       font-size: 0.7rem;
-      color: #9ca3af;
+      color: var(--primary);
       cursor: pointer;
       padding: 0.1rem 0.45rem;
-      transition: border-color 0.15s, color 0.15s;
+      transition: border-color 0.15s, background 0.15s;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .history-toggle:hover {
-      border-color: #4a4e69;
-      color: #4a4e69;
+      background: var(--primary-light);
+      border-color: var(--primary);
     }
 
     /* ── History trail block ── */
@@ -321,7 +382,7 @@
       margin-top: 0.45rem;
       margin-left: 2rem;
       padding-left: 0.75rem;
-      border-left: 2px solid #e5e7eb;
+      border-left: 2px solid #c7d2fe;
       display: flex;
       flex-direction: column;
       gap: 0.2rem;
@@ -329,7 +390,7 @@
 
     .history-entry {
       font-size: 0.75rem;
-      color: #9ca3af;
+      color: var(--faint);
       display: flex;
       align-items: baseline;
       gap: 0.35rem;
@@ -338,15 +399,25 @@
     .history-index {
       font-size: 0.65rem;
       font-weight: 600;
-      color: #c4c7d0;
+      color: var(--faint);
       min-width: 1.4rem;
+    }
+
+    /* ── Postpone indicator: left border shows how many times due date was pushed ── */
+    .task-item.postponed-once {
+      border-left: 3px solid #f97316; /* orange — changed exactly once */
+    }
+
+    .task-item.postponed-many {
+      border-left: 3px solid #ef4444; /* red — changed twice or more */
     }
 
     /* Empty-state message */
     .empty-msg {
       text-align: center;
-      color: #9ca3af;
+      color: var(--faint);
       font-size: 0.95rem;
+      font-style: italic;
       padding: 1.5rem 0;
     }
   </style>
@@ -355,6 +426,7 @@
 <body>
   <div class="card">
     <h1>My Tasks</h1>
+    <p class="subtitle">Stay on top of your day.</p>
 
     <!-- Input area: task text on top, optional due date below -->
     <div class="input-area">
@@ -447,6 +519,11 @@
         return true; // "all"
       });
 
+      // Sort by most-postponed first so highest-history tasks float to the top
+      visibleTasks.sort(function(a, b) {
+        return b.dueHistory.length - a.dueHistory.length;
+      });
+
       // If there are no tasks, show a friendly message
       if (visibleTasks.length === 0) {
         const messages = {
@@ -462,7 +539,11 @@
       visibleTasks.forEach(function(task) {
         // Create a <li> element
         const li = document.createElement("li");
-        li.className = "task-item" + (task.done ? " done" : "");
+        // Colour-code by how many times the due date was postponed
+        var postponeClass = "";
+        if      (task.dueHistory.length >= 2) postponeClass = " postponed-many";
+        else if (task.dueHistory.length === 1) postponeClass = " postponed-once";
+        li.className = "task-item" + (task.done ? " done" : "") + postponeClass;
         li.dataset.id = task.id; // store the task id on the element
 
         // ── Due section: decide which control to show ──
