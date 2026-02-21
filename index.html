@@ -403,13 +403,13 @@
       min-width: 1.4rem;
     }
 
-    /* ── Postpone indicator: left border shows how many times due date was pushed ── */
-    .task-item.postponed-once {
-      border-left: 3px solid #f97316; /* orange — changed exactly once */
+    /* ── Postpone indicator: task text colour shows how many times due date was pushed ── */
+    .task-item.postponed-once .task-text {
+      color: #f97316; /* orange — changed exactly once */
     }
 
-    .task-item.postponed-many {
-      border-left: 3px solid #ef4444; /* red — changed twice or more */
+    .task-item.postponed-many .task-text {
+      color: #ef4444; /* red — changed twice or more */
     }
 
     /* Empty-state message */
